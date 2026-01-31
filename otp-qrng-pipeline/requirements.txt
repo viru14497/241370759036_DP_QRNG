@@ -2,5 +2,5 @@
 qiskit>=1.0.0,<2.0.0
 qiskit-aer>=0.14.0
 
-# NIST SP 800-22: sts-pylib (Linux/CI; optional on Windows — pipeline falls back to pure-Python Frequency/Runs)
-sts-pylib>=0.0.5
+# NIST SP 800-22: pipeline uses pure-Python Frequency + Runs when sts-pylib is not installed.
+# (sts-pylib has no wheel for many CI environments; optional: pip install sts-pylib for full suite)
