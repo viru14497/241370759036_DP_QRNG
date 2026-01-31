@@ -1,0 +1,51 @@
+# Run Quantum OTP Pipeline (Aer → OTP, Hadamard QRNG)
+# Triggers: push to main, manual workflow_dispatch with qubits/shots inputs
+name: OTP QRNG Pipeline
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'otp-qrng-pipeline/**'
+      - '.github/workflows/run-otp-pipeline.yml'
+  workflow_dispatch:
+    inputs:
+      qubits:
+        description: 'Number of qubits'
+        required: false
+        default: '8'
+      shots:
+        description: 'Number of shots'
+        required: false
+        default: '10000'
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r otp-qrng-pipeline/requirements.txt
+
+      - name: Run Aer → OTP pipeline
+        env:
+          QUBITS: ${{ github.event.inputs.qubits || '8' }}
+          SHOTS: ${{ github.event.inputs.shots || '10000' }}
+        run: |
+          cd otp-qrng-pipeline
+          python pipeline.py --qubits $QUBITS --shots $SHOTS --otps 5 --xor --out-dir results
+
+      - name: Upload pipeline results
+        uses: actions/upload-artifact@v4
+        with:
+          name: otp-pipeline-results
+          path: otp-qrng-pipeline/results/
