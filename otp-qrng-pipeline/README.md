@@ -9,7 +9,9 @@ Complete pipeline for generating One-Time Passwords (OTPs) using **IBM Aer simul
 3. **Post-process (optional)** — XOR-with-delay to reduce bias.
 4. **NIST SP 800-22** — Run randomness tests (Frequency, Runs, Block Frequency, etc.). Uses `sts-pylib` when available; otherwise pure-Python Frequency and Runs.
 5. **Generate OTP** — Map 20 bits per OTP to a 6-digit code (mod 1,000,000).
-6. **Output** — Print OTPs and NIST summary; write `results/otps.txt` and `results/pipeline_summary.txt`.
+6. **Output** — Write `results/otps.txt`, `results/pipeline_summary.txt`, and `results/nist_sp800_22_results.txt`.
+
+The pipeline prints **five stages** with detailed results: Stage 1 (Aer run), Stage 2 (post-processing), Stage 3 (NIST SP 800-22), Stage 4 (OTP generation), Stage 5 (output files). NIST SP 800-22 results appear in the console and in `nist_sp800_22_results.txt`.
 
 ## Requirements
 

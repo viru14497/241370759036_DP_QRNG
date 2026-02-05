@@ -1,0 +1,7 @@
+{
+  "in_bits": 3000000,
+  "out_bits": 2999863,
+  "p1_in": 0.499779,
+  "p1_out": 0.49998316589790937,
+  "out_path": "data\\clean_bits\\clean.bin"
+}

@@ -1,0 +1,29 @@
+{
+  "secret_b32": "ANB75PE57KHS6ILJ3PEM2ZL64BIZRRT4",
+  "previews": [
+    {
+      "t_plus_s": 0,
+      "code": "557115"
+    },
+    {
+      "t_plus_s": 30,
+      "code": "573006"
+    },
+    {
+      "t_plus_s": 60,
+      "code": "306531"
+    },
+    {
+      "t_plus_s": 90,
+      "code": "544691"
+    },
+    {
+      "t_plus_s": 120,
+      "code": "192465"
+    },
+    {
+      "t_plus_s": 150,
+      "code": "047588"
+    }
+  ]
+}

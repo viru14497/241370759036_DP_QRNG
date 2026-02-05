@@ -1,0 +1,14 @@
+Standard,Metric,Hadamard,Phase
+Basic,n_bits,2999863,2999863
+Basic,P(1) (balance),0.499991,0.499982
+NIST SP 800-90B (estimate),min_entropy_per_bit,0.999975,0.999950
+NIST SP 800-22,Frequency (Monobit) (p_value),0.975588,0.951659
+NIST SP 800-22,Frequency (Monobit) (passed),PASS,PASS
+NIST SP 800-22,Runs (p_value),0.936035,0.918605
+NIST SP 800-22,Runs (passed),PASS,PASS
+NIST SP 800-22,tests_passed,2,2
+NIST SP 800-22,tests_total,2,2
+ENT-style,entropy_bits_per_byte,7.999522,7.999514
+ENT-style,serial_correlation,0.000106,0.000164
+ENT-style,chi_square,248.260468,252.743060
+ENT-style,chi_square_p_value,0.607001,0.528177

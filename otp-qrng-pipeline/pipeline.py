@@ -174,6 +174,17 @@ def run_nist_tests(bitstring: str, use_sts: bool = True) -> dict[str, tuple[floa
     return results
 
 
+def _stage_header(title: str, stage_num: int) -> None:
+    print()
+    print("=" * 60)
+    print(f"  STAGE {stage_num}: {title}")
+    print("=" * 60)
+
+
+def _stage_detail(label: str, value: str | int | float) -> None:
+    print(f"  {label}: {value}")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Aer → OTP pipeline (Hadamard QRNG)")
     parser.add_argument("--qubits", type=int, default=8, help="Number of qubits")
@@ -190,57 +201,104 @@ def main():
     if not args.no_write:
         out_dir.mkdir(parents=True, exist_ok=True)
 
-    # --- Step 1: Run Hadamard QRNG on Aer ---
-    print("Step 1: Running Hadamard circuit on Aer...")
+    nist_results: dict[str, tuple[float, bool]] = {}
+    raw_bits = ""
+    bits_for_otp = ""
+    p0, p1 = 0.0, 0.0
+    otps: list[str] = []
+
+    # -------------------------------------------------------------------------
+    # STAGE 1: Quantum circuit and Aer run
+    # -------------------------------------------------------------------------
+    _stage_header("Quantum circuit (Hadamard) and Aer run", 1)
     try:
         raw_bits, counts = run_hadamard_qrng(args.qubits, args.shots)
     except Exception as e:
         print("ERROR: Aer run failed:", e, file=sys.stderr)
         return 1
 
-    print(f"  Raw bits: {len(raw_bits)} (qubits={args.qubits}, shots={args.shots})")
     p0, p1 = check_balance(raw_bits)
-    print(f"  Balance: P(0)={p0:.4f}, P(1)={p1:.4f}")
+    _stage_detail("Qubits", args.qubits)
+    _stage_detail("Shots", args.shots)
+    _stage_detail("Total raw bits", len(raw_bits))
+    _stage_detail("Balance P(0)", f"{p0:.6f}")
+    _stage_detail("Balance P(1)", f"{p1:.6f}")
+    _stage_detail("Unique outcomes (counts)", len(counts))
+    # Sample: first 5 count entries
+    sample_counts = dict(list(counts.items())[:5])
+    _stage_detail("Sample counts (first 5)", sample_counts)
+    sample_bits = raw_bits[:80] + "..." if len(raw_bits) > 80 else raw_bits
+    _stage_detail("Sample bitstring (first 80)", sample_bits)
+    print()
 
-    # --- Step 2: Optional post-processing ---
+    # -------------------------------------------------------------------------
+    # STAGE 2: Post-processing
+    # -------------------------------------------------------------------------
+    _stage_header("Post-processing", 2)
     if args.xor:
-        print("Step 2: Applying XOR post-processing...")
         bits_for_otp = post_process_xor(raw_bits, args.xor_delay)
-        print(f"  Post-processed length: {len(bits_for_otp)}")
+        _stage_detail("Applied", "XOR with delay")
+        _stage_detail("XOR delay (bits)", args.xor_delay)
+        _stage_detail("Input length (bits)", len(raw_bits))
+        _stage_detail("Output length (bits)", len(bits_for_otp))
     else:
         bits_for_otp = raw_bits
-        print("Step 2: No post-processing (raw bits used for OTP)")
+        _stage_detail("Applied", "None (raw bits used)")
+        _stage_detail("Output length (bits)", len(bits_for_otp))
+    print()
 
-    # --- Step 2.5: NIST SP 800-22 tests (on bits used for OTP) ---
-    nist_results: dict[str, tuple[float, bool]] = {}
+    # -------------------------------------------------------------------------
+    # STAGE 3: NIST SP 800-22 randomness tests
+    # -------------------------------------------------------------------------
+    _stage_header("NIST SP 800-22 randomness tests", 3)
     if not args.no_nist:
-        print("Step 2.5: NIST SP 800-22 randomness tests...")
+        _stage_detail("Significance level (alpha)", ALPHA)
+        _stage_detail("Sequence length under test", len(bits_for_otp))
         nist_results = run_nist_tests(bits_for_otp, use_sts=True)
-        passed = sum(1 for k, (p, ok) in nist_results.items() if not k.startswith("_") and ok)
         total = sum(1 for k in nist_results if not k.startswith("_"))
+        passed = sum(1 for k, (_, ok) in nist_results.items() if not k.startswith("_") and ok)
+
+        print()
+        print("  --- NIST SP 800-22 results ---")
+        print(f"  {'Test name':<40} {'p-value':>12} {'Result':>6}")
+        print("  " + "-" * 60)
         for name, (pval, ok) in nist_results.items():
             if name.startswith("_"):
                 continue
             status = "PASS" if ok else "FAIL"
-            print(f"  {name}: p={pval:.6f} [{status}]")
-        print(f"  NIST summary: {passed}/{total} tests passed (alpha={ALPHA})")
+            pstr = f"{pval:.6f}" if pval >= 0 else "N/A"
+            print(f"  {name:<40} {pstr:>12} {status:>6}")
+        print("  " + "-" * 60)
+        _stage_detail("Tests passed", f"{passed}/{total}")
+        _stage_detail("Overall", "PASS" if passed == total and total > 0 else "FAIL (see above)")
     else:
-        print("Step 2.5: NIST SP 800-22 skipped (--no-nist)")
+        _stage_detail("Status", "Skipped (--no-nist)")
+    print()
 
-    # --- Step 3: Generate OTP(s) ---
-    print("Step 3: Generating OTP(s)...")
+    # -------------------------------------------------------------------------
+    # STAGE 4: OTP generation
+    # -------------------------------------------------------------------------
+    _stage_header("OTP generation", 4)
     otps = bits_to_otp_6digit(bits_for_otp, num_otps=args.otps)
     if not otps:
         print("ERROR: Not enough bits to generate OTP(s).", file=sys.stderr)
         return 1
+    _stage_detail("Bits per OTP", 20)
+    _stage_detail("OTPs requested", args.otps)
+    _stage_detail("OTPs generated", len(otps))
+    print("  OTPs:")
     for i, otp in enumerate(otps):
-        print(f"  OTP[{i+1}]: {otp}")
+        print(f"    OTP[{i+1}]: {otp}")
+    print()
 
-    # --- Step 4: Write results (unless --no-write) ---
+    # -------------------------------------------------------------------------
+    # STAGE 5: Output and artifacts
+    # -------------------------------------------------------------------------
+    _stage_header("Output and artifacts", 5)
     if not args.no_write:
         otp_file = out_dir / "otps.txt"
         otp_file.write_text("\n".join(otps) + "\n")
-        print(f"  Wrote {otp_file}")
+        _stage_detail("otps.txt", str(otp_file))
 
         summary = out_dir / "pipeline_summary.txt"
         lines = [
@@ -251,15 +309,55 @@ def main():
         for i, otp in enumerate(otps):
             lines.append(f"OTP_{i+1}={otp}")
         if nist_results:
-            lines.append("NIST SP 800-22:")
+            lines.append("")
+            lines.append("NIST SP 800-22 results:")
+            lines.append(f"  alpha={ALPHA}  sequence_length={len(bits_for_otp)}")
+            lines.append(f"  {'Test':<40} {'p-value':>12} {'Result':>6}")
+            lines.append("  " + "-" * 58)
             for name, (pval, ok) in nist_results.items():
                 if name.startswith("_"):
                     continue
-                lines.append(f"  {name}: p={pval:.6f} {'PASS' if ok else 'FAIL'}")
+                pstr = f"{pval:.6f}" if pval >= 0 else "N/A"
+                lines.append(f"  {name:<40} {pstr:>12} {'PASS' if ok else 'FAIL':>6}")
+            passed = sum(1 for k, (_, ok) in nist_results.items() if not k.startswith("_") and ok)
+            total = sum(1 for k in nist_results if not k.startswith("_"))
+            lines.append("  " + "-" * 58)
+            lines.append(f"  Tests passed: {passed}/{total}")
         summary.write_text("\n".join(lines) + "\n")
-        print(f"  Wrote {summary}")
+        _stage_detail("pipeline_summary.txt", str(summary))
 
-    print("Pipeline completed successfully.")
+        # Dedicated NIST SP 800-22 output file
+        if nist_results:
+            nist_file = out_dir / "nist_sp800_22_results.txt"
+            nist_lines = [
+                "NIST SP 800-22 Rev 1a — Randomness test results",
+                "=" * 60,
+                f"Significance level (alpha): {ALPHA}",
+                f"Sequence length (bits):    {len(bits_for_otp)}",
+                f"Pipeline: qubits={args.qubits} shots={args.shots} xor={args.xor}",
+                "",
+                f"{'Test name':<42} {'p-value':>12} {'Result':>6}",
+                "-" * 62,
+            ]
+            for name, (pval, ok) in nist_results.items():
+                if name.startswith("_"):
+                    continue
+                pstr = f"{pval:.6f}" if pval >= 0 else "N/A"
+                nist_lines.append(f"{name:<42} {pstr:>12} {'PASS' if ok else 'FAIL':>6}")
+            passed = sum(1 for k, (_, ok) in nist_results.items() if not k.startswith("_") and ok)
+            total = sum(1 for k in nist_results if not k.startswith("_"))
+            nist_lines.append("-" * 62)
+            nist_lines.append(f"Tests passed: {passed}/{total}")
+            nist_lines.append("")
+            nist_file.write_text("\n".join(nist_lines) + "\n")
+            _stage_detail("nist_sp800_22_results.txt", str(nist_file))
+    else:
+        _stage_detail("Status", "Skipped (--no-write)")
+    print()
+
+    print("=" * 60)
+    print("  Pipeline completed successfully.")
+    print("=" * 60)
     return 0
 
 

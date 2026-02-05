@@ -1,0 +1,16 @@
+Standard,Test,p_value,pass
+NIST SP 800-22,frequency,0.974667,PASS
+NIST SP 800-22,block_frequency,0.911746,PASS
+NIST SP 800-22,runs,0.850251,PASS
+NIST SP 800-22,longest_run_of_ones,0.092185,PASS
+NIST SP 800-22,rank,0.091594,PASS
+NIST SP 800-22,discrete_fourier_transform,ERROR,—
+NIST SP 800-22,non_overlapping_template_matchings,ERROR,—
+NIST SP 800-22,overlapping_template_matchings,0.464239,PASS
+NIST SP 800-22,universal,0.863968,PASS
+NIST SP 800-22,linear_complexity,0.022609,PASS
+NIST SP 800-22,serial,0.851156,PASS
+NIST SP 800-22,approximate_entropy,0.993864,PASS
+NIST SP 800-22,cumulative_sums,0.884403,PASS
+NIST SP 800-22,random_excursions,0.059708,PASS
+NIST SP 800-22,random_excursions_variant,0.225442,PASS

@@ -1,0 +1,12 @@
+Steps:
+
+IBM Account create:
+Create instance in IBM Quuantam Platform
+Create API Key for access:
+    ## API-KEY: CZdi7VuwYdNw61PspErOZBkteKlBySUS-ppgQB7Dnu1V
+
+Python Install:
+    ##  pip3 install --upgrade pip
+    ##  pip3 install qiskit qiskit-aer pyotp numpy tqdm
+    
+
