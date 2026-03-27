@@ -1,0 +1,50 @@
+name: Run Selected Script (EC2)
+
+on:
+  workflow_dispatch:
+    inputs:
+      script_name:
+        description: "Select script to run"
+        required: true
+        type: choice
+        options:
+          - reproducibility_prng.py
+          - reproducibility_qrng.py
+          - compare_results.py
+      script_args:
+        description: "Optional arguments"
+        required: false
+        default: ""
+
+jobs:
+  run-selected-script:
+    runs-on: [self-hosted, linux, ec2]
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        shell: bash
+        working-directory: /home/ubuntu/241370759036_DP_QRNG/simulate
+
+    steps:
+      - name: Show runner and workdir
+        run: |
+          echo "Runner: $(hostname)"
+          echo "PWD: $(pwd)"
+          python3 --version
+
+      - name: Validate selected script
+        run: |
+          test -f "${{ github.event.inputs.script_name }}" || (echo "Script not found: ${{ github.event.inputs.script_name }}" && exit 1)
+
+      - name: Run selected script and capture output
+        run: |
+          set -e
+          echo "Running: python3 ${{ github.event.inputs.script_name }} ${{ github.event.inputs.script_args }}"
+          python3 "${{ github.event.inputs.script_name }}" ${{ github.event.inputs.script_args }} | tee script_output.txt
+
+      - name: Upload output artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: script-output-${{ github.run_id }}
+          path: /home/ubuntu/241370759036_DP_QRNG/simulate/script_output.txt
