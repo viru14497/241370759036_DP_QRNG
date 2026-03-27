@@ -1,0 +1,67 @@
+name: Reproducibility Comparison
+
+on:
+  workflow_dispatch:
+
+jobs:
+  compare-reproducibility:
+    runs-on: [self-hosted, linux, ec2]   # must match your EC2 runner labels
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        shell: bash
+        working-directory: /home/ubuntu/241370759036_DP_QRNG/simulate
+
+    steps:
+      - name: Validate scripts in EC2 workdir
+        run: |
+          pwd
+          ls -l
+          test -f reproducibility_prng.py || (echo "Missing reproducibility_prng.py" && exit 1)
+          test -f reproducibility_qrng.py || (echo "Missing reproducibility_qrng.py" && exit 1)
+
+      - name: Run PRNG reproducibility
+        run: |
+          set -e
+          echo "=== Running reproducibility_prng.py ==="
+          python3 reproducibility_prng.py | tee prng_output.txt
+
+      - name: Run QRNG reproducibility
+        run: |
+          set -e
+          echo "=== Running reproducibility_qrng.py ==="
+          python3 reproducibility_qrng.py | tee qrng_output.txt
+
+      - name: Show comparison in logs
+        run: |
+          echo ""
+          echo "================ COMPARISON ================"
+          echo "PRNG output lines: $(wc -l < prng_output.txt)"
+          echo "QRNG output lines: $(wc -l < qrng_output.txt)"
+          echo ""
+          echo "---- PRNG (tail 20) ----"
+          tail -n 20 prng_output.txt || true
+          echo ""
+          echo "---- QRNG (tail 20) ----"
+          tail -n 20 qrng_output.txt || true
+          echo "==========================================="
+
+      - name: Create combined comparison file
+        run: |
+          {
+            echo "=== PRNG Output ==="
+            cat prng_output.txt
+            echo
+            echo "=== QRNG Output ==="
+            cat qrng_output.txt
+          } > comparison_output.txt
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: reproducibility-results-${{ github.run_id }}
+          path: |
+            /home/ubuntu/241370759036_DP_QRNG/simulate/prng_output.txt
+            /home/ubuntu/241370759036_DP_QRNG/simulate/qrng_output.txt
+            /home/ubuntu/241370759036_DP_QRNG/simulate/comparison_output.txt
