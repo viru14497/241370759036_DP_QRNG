@@ -11,6 +11,12 @@ on:
           - reproducibility_prng.py
           - reproducibility_qrng.py
           - compare_results.py
+          - run_sp80022_phase.py
+          - run_sp80022_hadamard.py
+          - run_sp80090b_compare.py
+          - validate_and_compare_standards.py
+          - final_all_in_one_local.py
+          - final_all_in_one_local_phase.py
       script_args:
         description: "Optional arguments"
         required: false
